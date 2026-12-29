@@ -3,7 +3,7 @@ name: Build Xcol Mapper AAR
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ "main" ]
 
 jobs:
   build:
@@ -16,18 +16,21 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
+      - name: Setup Android SDK & Accept Licenses
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          mkdir -p "$SDK_ROOT/licenses"
+          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
+          yes | sdkmanager --sdk_root="$SDK_ROOT" "platforms;android-35" "build-tools;35.0.0" > /dev/null || true
 
       - name: Setup Gradle Wrapper
         run: gradle wrapper --gradle-version 8.7
 
       - name: Build AAR
-        run: ./gradlew :xcol_mapper:assembleRelease
+        run: ./gradlew :xcol_mapper:assembleRelease --stacktrace
 
       - name: Upload AAR Artifact
         uses: actions/upload-artifact@v4
         with:
           name: xcol_mapper-aar
           path: xcol_mapper/build/outputs/aar/*-release.aar
-
-          
